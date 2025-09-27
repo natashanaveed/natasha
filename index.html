@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<!-- Created by Natasha Naveed -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>From Zero to Hero: A CS Adventure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            scroll-padding-top: 20px;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+        }
+        .card-bg {
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        .logic-gate-btn.active {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+        }
+        .logic-switch {
+            width: 80px;
+            height: 40px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: background-color 0.3s;
+        }
+        .logic-switch.on { background-color: #22c55e; /* green-500 */ color: white; }
+        .logic-switch.off { background-color: #e5e7eb; /* gray-200 */ color: #374151; }
+        .output-light {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            transition: background-color 0.3s, box-shadow 0.3s;
+        }
+        .output-light.on { background-color: #fef08a; /* yellow-200 */ box-shadow: 0 0 20px #facc15; /* yellow-400 */}
+        .output-light.off { background-color: #6b7280; /* gray-500 */ }
+        .explanation {
+            font-style: italic;
+            color: #5a67d8; /* A nice indigo color */
+            font-size: 0.875rem;
+            margin-top: 1rem;
+            border-left: 3px solid #a3bffa;
+            padding-left: 0.75rem;
+        }
+        @keyframes spin {
+            from { transform: rotateY(0deg); }
+            to { transform: rotateY(360deg); }
+        }
+        .qubit {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(90deg, #22c55e, #3b82f6);
+            animation: spin 2s linear infinite;
+            transform-style: preserve-3d;
+        }
+        .qubit.collapsed {
+            animation: none;
+        }
+        .mini-robot-container {
+            position: absolute;
+            bottom: 0.75rem;
+            right: 0.75rem;
+            z-index: 10;
+        }
+        .mini-speech-bubble {
+            position: absolute;
+            bottom: 45px; /* Position above the robot */
+            right: 0;
+            width: 180px;
+            background-color: #ffffff;
+            color: #333;
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            font-size: 13px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+        .card-bg:hover .mini-speech-bubble {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #robot-helper {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            transition: transform 0.3s ease-in-out;
+        }
+        #robot-helper:hover {
+            transform: scale(1.05);
+        }
+        #robot-speech-bubble {
+            position: absolute;
+            bottom: 110px; /* Position above the robot */
+            right: 0;
+            width: 200px;
+            background-color: #ffffff;
+            color: #333;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            font-size: 14px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+        #robot-helper:hover #robot-speech-bubble {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .story-choice-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+        }
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            max-width: 90%;
+            width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -30px;
+            top: 12px;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: white;
+            border: 4px solid #66a6ff;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Header Section -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <h1 class="text-4xl md:text-6xl font-bold tracking-tight">From Zero to Hero</h1>
+            <p class="mt-4 text-lg md:text-xl">An Interactive Journey Through Computer Science - Created by Natasha Naveed</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-12">
+        
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-700">Welcome, Future Hero!</h2>
+            <p class="mt-2 text-gray-600 max-w-2xl mx-auto">Your quest is to master the fundamental concepts of computer science. Each challenge below will unlock new knowledge and bring you closer to becoming a tech hero!</p>
+        </div>
+
+        <!-- Grid for Interactive Modules -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            <!-- Module 1: Binary Translator -->
+            <div id="binary-module" class="card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="p-3 bg-blue-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">The Coded Message</h3>
+                </div>
+                <p class="text-gray-600 mb-4">Computers speak in 1s and 0s (binary). Let's learn their language! Type a message below to translate.</p>
+                <textarea id="binaryInput" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400" placeholder="Hello World"></textarea>
+                <button id="translateBtn" class="mt-3 w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-md transition-colors">Translate to Binary</button>
+                <div class="mt-4 p-3 bg-gray-100 rounded-md overflow-x-auto"><p class="font-mono text-sm text-gray-700" id="binaryOutput"></p></div>
+                <p class="explanation mt-auto">It's like a secret code where every letter has a unique 8-digit pattern of 1s and 0s.</p>
+                <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">Binary is the fundamental language of all computers. Each 1 or 0 is a 'bit'!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#3b82f6" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+
+            <!-- Module 2: Moore's Law -->
+            <div id="moore-module" class="card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="p-3 bg-green-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">The Oracle's Vision</h3>
+                </div>
+                <p class="text-gray-600 mb-4">Moore's Law predicted computers would get exponentially more powerful. This chart shows that amazing growth!</p>
+                <div id="mooreChart"></div>
+                <p class="explanation mt-auto">This is like predicting a Lego model will double in complexity and halve in price every two years!</p>
+                 <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">Moore's Law is an observation, not a physical law. It has driven the tech industry for over 50 years!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#22c55e" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+
+            <!-- Module 3: RSA Encryption -->
+            <div id="rsa-module" class="card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center mb-4">
+                     <div class="p-3 bg-purple-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">Secret Key Cryptography</h3>
+                </div>
+                <p class="text-gray-600 mb-4">Send a secret number message! See how RSA encryption uses a public key to lock it and a private key to unlock it.</p>
+                <input type="number" id="rsaInput" class="w-full p-2 border border-gray-300 rounded-md" placeholder="Enter a number (e.g., 42)">
+                <button id="encryptBtn" class="mt-3 w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-md transition-colors">Encrypt & Decrypt</button>
+                <div id="rsaOutput" class="mt-4 text-sm space-y-2"></div>
+                <p class="explanation mt-auto">Think of it like a public mailbox anyone can drop a message into, but only you have the unique key to open it.</p>
+                <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">RSA is a type of asymmetric cryptography, the backbone of modern internet security!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#8b5cf6" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+            
+            <!-- Module 4: Logic Gates -->
+            <div id="logic-module" class="card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                 <div class="flex items-center mb-4">
+                    <div class="p-3 bg-red-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">The Digital Spark</h3>
+                </div>
+                <p class="text-gray-600 mb-4">Logic Gates are the computer's brain cells. Flip the switches to see how they make decisions!</p>
+                <div class="flex justify-center space-x-2 mb-4">
+                    <button class="logic-gate-btn p-2 rounded-md border border-gray-300" data-gate="AND">AND</button>
+                    <button class="logic-gate-btn p-2 rounded-md border border-gray-300" data-gate="OR">OR</button>
+                    <button class="logic-gate-btn p-2 rounded-md border border-gray-300" data-gate="NOT">NOT</button>
+                </div>
+                <div class="flex items-center justify-evenly">
+                    <div class="flex items-center space-x-2">
+                        <div id="logicInputA" class="logic-switch off">0</div>
+                        <div id="logicInputB" class="logic-switch off">0</div>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-400">&rarr;</div>
+                    <div id="logicOutput" class="output-light off flex items-center justify-center text-2xl font-bold text-white">0</div>
+                </div>
+                 <p class="explanation mt-auto">They're like tiny gatekeepers for electricity, only letting it pass if specific conditions ('AND', 'OR') are met.</p>
+                <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">Every complex operation in a CPU is built from millions of these simple logic gates!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#ef4444" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+
+            <!-- Module 5: Artificial Intelligence -->
+            <div id="ai-module" class="card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="p-3 bg-yellow-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">The Creative Mind</h3>
+                </div>
+                <p class="text-gray-600 mb-2">Artificial Intelligence can generate new ideas. Give it some keywords to write a short story!</p>
+                <div class="space-y-2">
+                    <input type="text" id="ai-char" class="w-full p-2 border rounded-md" placeholder="A character (e.g., a brave knight)">
+                    <input type="text" id="ai-place" class="w-full p-2 border rounded-md" placeholder="A place (e.g., a haunted forest)">
+                    <input type="text" id="ai-item" class="w-full p-2 border rounded-md" placeholder="An item (e.g., a glowing sword)">
+                </div>
+                <button id="ai-generate-btn" class="mt-3 w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-md transition-colors">Generate Story</button>
+                <p id="ai-output" class="text-sm mt-3 bg-gray-100 p-2 rounded-md h-24 overflow-y-auto"></p>
+                <p class="explanation mt-auto">Think of AI as teaching a robot to learn from examples, just like we learn to ride a bike by trying and falling.</p>
+                 <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">AI is all around us, from voice assistants to recommendation algorithms on your favorite apps!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#f59e0b" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+
+            <!-- Module 6: Quantum Computing -->
+            <div id="quantum-module" class="card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="p-3 bg-indigo-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">The Quantum Leap</h3>
+                </div>
+                <p class="text-gray-600 mb-4">A quantum 'qubit' can be both 1 and 0 at the same time! This is called superposition. Click to 'observe' it and see what it becomes.</p>
+                <div class="flex flex-col items-center justify-center flex-grow">
+                    <div id="qubit" class="qubit">1/0</div>
+                    <button id="observe-btn" class="mt-4 w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-md transition-colors">Observe the Qubit</button>
+                    <p id="qubit-result" class="mt-2 font-bold text-lg"></p>
+                </div>
+                <p class="explanation mt-auto">Instead of a light switch being on or off (1 or 0), a quantum 'qubit' can be both at the same time!</p>
+                <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">Quantum computers think in probabilities, letting them solve HUGE problems!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#6366f1" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+            
+            <!-- Module 7: Literature and Technology -->
+            <div id="literature-module" class="md:col-span-2 lg:col-span-1 card-bg relative rounded-xl shadow-lg p-6 flex flex-col transform hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="p-3 bg-cyan-500 text-white rounded-full mr-4"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg></div>
+                    <h3 class="text-xl font-bold text-gray-800">The Evolving Story</h3>
+                </div>
+                <div id="story-container" class="flex-grow flex flex-col">
+                    <p id="story-text" class="text-gray-600 mb-4 flex-grow">You are an author with a finished manuscript. How do you share your story with the world?</p>
+                    <div id="story-choices" class="space-y-2"></div>
+                     <button id="open-timeline-btn" class="mt-4 text-center w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-md transition-colors">View Full Timeline</button>
+                </div>
+                <p class="explanation mt-auto">Technology hasn't just changed *how* we read, but also *who* gets to write and share their stories.</p>
+                 <div class="mini-robot-container">
+                    <div class="mini-speech-bubble">This is like hypertext fiction, where the reader's choices create a unique narrative path!</div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="#06b6d4" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM8.5 16.5C7.67 16.5 7 15.83 7 15C7 14.17 7.67 13.5 8.5 13.5C9.33 13.5 10 14.17 10 15C10 15.83 9.33 16.5 8.5 16.5ZM15.5 16.5C14.67 16.5 14 15.83 14 15C14 14.17 14.67 13.5 15.5 13.5C16.33 13.5 17 14.17 17 15C17 15.83 16.33 16.5 15.5 16.5ZM12 12C11.17 12 10.5 11.33 10.5 10.5V8.5C10.5 7.67 11.17 7 12 7C12.83 7 13.5 7.67 13.5 8.5V10.5C13.5 11.33 12.83 12 12 12Z"/></svg>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Robot Helper -->
+    <div id="robot-helper">
+        <div id="robot-speech-bubble">You've completed the quest! You're officially a tech hero. What will you build next?</div>
+        <svg width="100" height="100" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="cursor-pointer">
+            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2Z" fill="#60a5fa"/>
+            <path d="M12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4Z" fill="#3b82f6"/>
+            <circle cx="8.5" cy="11.5" r="1.5" fill="white"/>
+            <circle cx="15.5" cy="11.5" r="1.5" fill="white"/>
+            <path d="M8 16C8.83 17.17 10.31 18 12 18C13.69 18 15.17 17.17 16 16H8Z" fill="white"/>
+        </svg>
+    </div>
+    
+    <!-- Timeline Modal -->
+    <div id="timeline-modal" class="modal-overlay hidden">
+        <div class="modal-content relative">
+            <button id="close-timeline-btn" class="absolute top-2 right-4 text-gray-600 hover:text-gray-900 text-4xl font-light">&times;</button>
+            <h2 class="text-3xl font-bold text-center mb-6 text-gray-700">The Evolution of Storytelling</h2>
+            
+            <div class="mb-8 p-4 bg-blue-50 border-l-4 border-blue-400 rounded-r-lg">
+                <p class="text-sm text-blue-800">
+                    <span class="font-bold">A Hero's Insight:</span> Ever wonder <em>how</em> these changes were possible? The other modules on this page hold the secrets!
+                    <strong>Moore's Law</strong> provided the power, <strong>Logic Gates</strong> built the brains, <strong>Binary</strong> became the language, and now <strong>AI</strong> is writing the next chapter. They are the invisible engine behind this entire evolution.
+                </p>
+            </div>
+
+            <div class="relative border-l-4 border-blue-300 ml-4">
+                <!-- Timeline Item 1 -->
+                <div class="mb-8 pl-12 timeline-item"><h3 class="text-xl font-bold text-cyan-600">c. 1440: The Printing Press</h3><p class="mt-1 text-gray-600">Gutenberg's invention allowed for mass production of books, moving literature from the hands of the few to the many.</p></div>
+                <!-- Timeline Item 2 -->
+                <div class="mb-8 pl-12 timeline-item"><h3 class="text-xl font-bold text-cyan-600">1870s: The Commercial Typewriter</h3><p class="mt-1 text-gray-600">The typewriter mechanized writing, making the process faster and the result more uniform and professional.</p></div>
+                <!-- Timeline Item 3 -->
+                <div class="mb-8 pl-12 timeline-item"><h3 class="text-xl font-bold text-cyan-600">1970s: Word Processors</h3><p class="mt-1 text-gray-600">Personal computers and software like WordStar allowed authors to edit and revise with unprecedented ease, changing the creative process.</p></div>
+                <!-- Timeline Item 4 -->
+                <div class="mb-8 pl-12 timeline-item"><h3 class="text-xl font-bold text-cyan-600">1990s: The Internet & Digital Archives</h3><p class="mt-1 text-gray-600">The internet enabled global, instantaneous distribution and gave rise to vast online libraries like Project Gutenberg.</p></div>
+                <!-- Timeline Item 5 -->
+                <div class="mb-8 pl-12 timeline-item"><h3 class="text-xl font-bold text-cyan-600">2007: E-Readers & Smartphones</h3><p class="mt-1 text-gray-600">Devices like the Kindle changed *how* we read. This led to an explosion in self-publishing, bypassing traditional gatekeepers.</p></div>
+                <!-- Timeline Item 6 -->
+                <div class="mb-8 pl-12 timeline-item"><h3 class="text-xl font-bold text-cyan-600">2020s: AI & Generative Text</h3><p class="mt-1 text-gray-600">AI can now assist in writing, generate stories, and create new forms of interactive narratives, redefining authorship itself.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="container mx-auto px-6 py-4 text-center text-sm">
+            <p>&copy; 2025 - A project created by Natasha for Computer Science course</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- Binary Translator Logic ---
+        const translateBtn = document.getElementById('translateBtn');
+        const binaryInput = document.getElementById('binaryInput');
+        const binaryOutput = document.getElementById('binaryOutput');
+        function textToBinary(text) { return text.split('').map(char => '0'.repeat(8 - char.charCodeAt(0).toString(2).length) + char.charCodeAt(0).toString(2)).join(' '); }
+        translateBtn.addEventListener('click', () => {
+            const inputText = binaryInput.value;
+            binaryOutput.textContent = inputText.trim() === '' ? 'Please enter some text.' : textToBinary(inputText);
+        });
+        binaryInput.value = 'Hello World';
+        binaryOutput.textContent = textToBinary('Hello World');
+
+        // --- Moore's Law Chart Logic ---
+        const years = [1971, 1982, 1989, 1993, 1999, 2004, 2010, 2015, 2020];
+        const transistors = [2300, 134000, 1200000, 3100000, 24000000, 592000000, 1170000000, 7200000000, 39500000000];
+        var options = { series: [{ name: 'Transistor Count', data: transistors }], chart: { type: 'area', height: 250, zoom: { enabled: false }, toolbar: { show: false } }, dataLabels: { enabled: false }, stroke: { curve: 'smooth' }, title: { text: 'Transistors on a Chip', align: 'left', style: { color: '#4a5568' } }, xaxis: { categories: years, labels: { style: { colors: '#4a5568' } } }, yaxis: { type: 'logarithmic', min: 1000, tickAmount: 5, labels: { formatter: (val) => val.toExponential(0), style: { colors: '#4a5568' } } }, tooltip: { y: { formatter: (val) => val.toLocaleString() + " transistors" } }, fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.7, opacityTo: 0.9, stops: [0, 90, 100] } }, colors: ['#38a169'] };
+        var chart = new ApexCharts(document.querySelector("#mooreChart"), options);
+        chart.render();
+
+        // --- RSA Encryption Logic ---
+        const encryptBtn = document.getElementById('encryptBtn'), rsaInput = document.getElementById('rsaInput'), rsaOutput = document.getElementById('rsaOutput');
+        function power(base, exp, mod) { let res = 1n; base %= mod; while (exp > 0) { if (exp % 2n === 1n) res = (res * base) % mod; base = (base * base) % mod; exp /= 2n; } return res; }
+        encryptBtn.addEventListener('click', () => {
+            const message = BigInt(rsaInput.value);
+            if (!rsaInput.value || message <= 0) { rsaOutput.innerHTML = `<p class="text-red-500">Please enter a positive number.</p>`; return; }
+            const p = 13n, q = 17n, n = p * q, e = 5n, d = 77n;
+            const encryptedMessage = power(message, e, n), decryptedMessage = power(encryptedMessage, d, n);
+            rsaOutput.innerHTML = `<p><strong>Original:</strong> ${message}</p><p class="text-gray-500"><strong>Public Key:</strong> (${n}, ${e})</p><p class="text-green-600"><strong>Encrypted:</strong> ${encryptedMessage}</p><p class="text-gray-500"><strong>Private Key:</strong> (${n}, ${d})</p><p class="text-blue-600"><strong>Decrypted:</strong> ${decryptedMessage}</p><p class="font-bold mt-2 ${message === decryptedMessage ? 'text-green-700' : 'text-red-700'}">${message === decryptedMessage ? 'Success!' : 'Error!'}</p>`;
+        });
+        
+        // --- Logic Gates Logic ---
+        const logicGateBtns = document.querySelectorAll('.logic-gate-btn'), logicInputA = document.getElementById('logicInputA'), logicInputB = document.getElementById('logicInputB'), logicOutput = document.getElementById('logicOutput');
+        let currentGate = 'AND', inputA = 0, inputB = 0;
+        function updateLogicOutput() {
+            let result = 0;
+            switch (currentGate) {
+                case 'AND': result = inputA & inputB; logicInputB.style.visibility = 'visible'; break;
+                case 'OR': result = inputA | inputB; logicInputB.style.visibility = 'visible'; break;
+                case 'NOT': result = inputA ? 0 : 1; logicInputB.style.visibility = 'hidden'; break;
+            }
+            logicOutput.textContent = result; logicOutput.classList.toggle('on', result === 1); logicOutput.classList.toggle('off', result === 0);
+        }
+        logicGateBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                logicGateBtns.forEach(b => b.classList.remove('active')); btn.classList.add('active'); currentGate = btn.dataset.gate;
+                 updateLogicOutput();
+            });
+        });
+        function toggleSwitch(inputElement) {
+            const isA = inputElement.id === 'logicInputA'; let currentValue = isA ? inputA : inputB;
+            currentValue = currentValue ? 0 : 1; if (isA) inputA = currentValue; else inputB = currentValue;
+            inputElement.textContent = currentValue; inputElement.classList.toggle('on', currentValue === 1); inputElement.classList.toggle('off', currentValue === 0);
+            updateLogicOutput();
+        }
+        logicInputA.addEventListener('click', () => toggleSwitch(logicInputA)); logicInputB.addEventListener('click', () => toggleSwitch(logicInputB));
+        document.querySelector('[data-gate="AND"]').classList.add('active'); updateLogicOutput();
+
+        // --- AI Story Generator Logic ---
+        const aiGenerateBtn = document.getElementById('ai-generate-btn');
+        const aiOutput = document.getElementById('ai-output');
+        aiGenerateBtn.addEventListener('click', () => {
+            const character = document.getElementById('ai-char').value || 'a curious robot';
+            const place = document.getElementById('ai-place').value || 'a digital kingdom';
+            const item = document.getElementById('ai-item').value || 'a key of light';
+            aiOutput.textContent = `Once upon a time, ${character} journeyed to ${place}. In their quest, they discovered ${item}, which held the power to unlock the secrets of the universe. Their adventure was just beginning.`;
+        });
+
+        // --- Quantum Computing Logic ---
+        const observeBtn = document.getElementById('observe-btn');
+        const qubit = document.getElementById('qubit');
+        const qubitResult = document.getElementById('qubit-result');
+        observeBtn.addEventListener('click', () => {
+            qubit.classList.add('collapsed');
+            qubitResult.textContent = 'Observing...';
+            setTimeout(() => {
+                const result = Math.random() < 0.5 ? '0' : '1';
+                qubit.textContent = result;
+                qubit.style.background = result === '1' ? '#22c55e' : '#3b82f6';
+                qubitResult.textContent = `Collapsed to state: ${result}`;
+                setTimeout(() => { // Reset after a moment
+                    qubit.classList.remove('collapsed');
+                    qubit.textContent = '1/0';
+                    qubit.style.background = 'linear-gradient(90deg, #22c55e, #3b82f6)';
+                }, 1500);
+            }, 500);
+        });
+
+        // --- Evolving Story Logic ---
+        const storyText = document.getElementById('story-text');
+        const storyChoices = document.getElementById('story-choices');
+        const story = {
+            start: {
+                text: "You are an author in the 15th century with a finished manuscript. How do you share your story with the world?",
+                choices: [
+                    { text: "Hire scribes to copy it by hand.", next: "scribe" },
+                    { text: "Use the new 'Printing Press' invention.", next: "press" }
+                ]
+            },
+            scribe: {
+                text: "It takes years, but a few dozen beautiful, expensive copies are made. Your story is known only to the wealthy elite. Now, in the 19th century, you write a new book. What tool do you use?",
+                choices: [
+                    { text: "A quill and ink.", next: "typewriter" },
+                    { text: "A modern 'Typewriter'.", next: "typewriter" }
+                ]
+            },
+            press: {
+                text: "Thousands of affordable copies are printed! Your story spreads like wildfire across continents, sparking debate and new ideas. Now, in the 19th century, you write a new book. What tool do you use?",
+                choices: [
+                    { text: "A quill and ink.", next: "typewriter" },
+                    { text: "A modern 'Typewriter'.", next: "typewriter" }
+                ]
+            },
+            typewriter: {
+                text: "Writing is much faster! But editing is a pain, often requiring retyping entire pages. You finish your novel in the late 20th century. How do you write it?",
+                choices: [
+                    { text: "On a typewriter.", next: "computer" },
+                    { text: "On a 'Personal Computer' with word processing software.", next: "computer" }
+                ]
+            },
+            computer: {
+                text: "The revolution! You can edit, delete, and rewrite instantly. The process is fluid. Your masterpiece is done. It's the 21st century. How do you publish it?",
+                choices: [
+                    { text: "Seek a traditional publisher.", next: "publish" },
+                    { text: "Publish it as an E-book online.", next: "online" }
+                ]
+            },
+            publish: {
+                text: "After many rejections, you find a publisher. They take a large cut, but your book is in stores! The story is now in the hands of the world... through established channels.",
+                choices: [{ text: "Start over.", next: "start" }]
+            },
+            online: {
+                text: "You upload your book and reach readers directly, all over the globe, instantly. You've become a modern author, empowered by technology to share your voice without limits.",
+                choices: [{ text: "Start over.", next: "start" }]
+            }
+        };
+
+        function showStoryNode(nodeName) {
+            const node = story[nodeName];
+            storyText.textContent = node.text;
+            storyChoices.innerHTML = '';
+            node.choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.textContent = choice.text;
+                button.className = "story-choice-btn mt-2 w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded-md transition-colors";
+                button.addEventListener('click', () => showStoryNode(choice.next));
+                storyChoices.appendChild(button);
+            });
+        }
+        showStoryNode('start');
+
+        // --- Timeline Modal Logic ---
+        const openTimelineBtn = document.getElementById('open-timeline-btn');
+        const closeTimelineBtn = document.getElementById('close-timeline-btn');
+        const timelineModal = document.getElementById('timeline-modal');
+
+        openTimelineBtn.addEventListener('click', () => {
+            timelineModal.classList.remove('hidden');
+        });
+
+        closeTimelineBtn.addEventListener('click', () => {
+            timelineModal.classList.add('hidden');
+        });
+        
+        // Also close if clicking the overlay
+        timelineModal.addEventListener('click', (event) => {
+            if (event.target === timelineModal) {
+                timelineModal.classList.add('hidden');
+            }
+        });
+
+    </script>
+
+</body>
+</html>
+
